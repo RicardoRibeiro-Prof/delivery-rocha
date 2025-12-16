@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#111111" />
+<link rel="manifest" href="manifest.json" />
+<title>Delivery | Drogaria Rocha</title>
+
+<style>
+:root{
+  --laranja:#ff6a00;
+  --preto:#111;
+  --branco:#fff;
+  --cinza:#f2f2f2;
+  --borda:#ddd;
+  --ok:#0a8f3c;
+  --danger:#b00020;
+  --warn:#b34700;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--cinza)}
+header{background:var(--preto);color:var(--branco);padding:14px 16px}
+header .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end}
+header h2{margin:0;font-size:18px}
+header h2 span{color:var(--laranja)}
+header small{opacity:.9}
+
+.container{max-width:1200px;margin:auto;padding:12px}
+
+.grid{display:grid;grid-template-columns:360px 1fr;gap:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--branco);border-radius:10px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.card h3{margin:0 0 10px;border-left:4px solid var(--laranja);padding-left:10px}
+
+label{font-size:12px;font-weight:800;color:#555}
+input,select{
+  width:100%;
+  padding:9px;
+  margin:6px 0 10px;
+  border:1px solid var(--borda);
+  border-radius:8px;
+  font-size:14px;
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.row2{grid-template-columns:1fr}}
+
+button{
+  border:none;border-radius:8px;padding:10px 12px;
+  font-weight:900;cursor:pointer
+}
+.btn-main{background:var(--laranja);color:#fff;width:100%}
+.btn-dark{background:var(--preto);color:#fff}
+.btn-ok{background:var(--ok);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-small{font-size:12px;padding:7px 9px;margin:2px;border-radius:8px}
+.muted{font-size:12px;color:#666}
+
+.dashboard{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:10px;
+  margin-bottom:12px;
+}
+@media(max-width:980px){.dashboard{grid-template-columns:repeat(3,1fr)}}
+.kpi{
+  background:#fff;border-radius:10px;padding:10px;text-align:center;
+  box-shadow:0 2px 10px rgba(0,0,0,.08)
+}
+.kpi small{display:block;font-size:12px;color:#666;font-weight:800}
+.kpi div{margin-top:6px;font-size:20px;font-weight:1000;color:var(--preto)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:740px}
+th{background:var(--preto);color:#fff;padding:10px;font-size:12px;text-align:left}
+td{padding:10px;border-bottom:1px solid var(--borda);font-size:12px;vertical-align:top}
+td.actions{white-space:nowrap}
+
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:900}
+.Aguardando{background:#eee}
+.Em\ rota{background:#ffe0c2;color:var(--warn)}
+.Entregue{background:#d4f7d4;color:#006400}
+.Cancelado{background:#ffd6d6;color:#8b0000}
+
+.mobile-list{display:none}
+.order-card{border:1px solid #eee;border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+.order-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.order-name{font-weight:1000}
+.order-sub{font-size:12px;color:#666;margin-top:4px}
+.order-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:980px){
+  .table-wrap{display:none}
+  .mobile-list{display:block}
+}
+.notice{
+  background:#fff7ed;border:1px solid #ffd7b8;color:#7a3a00;
+  padding:10px;border-radius:10px;font-size:12px
+}
+.footer{margin-top:12px}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h2>Delivery — <span>Drogaria Rocha</span></h2>
+      <small>Fortalecendo sua saúde e seu bem-estar</small>
+    </div>
+    <div class="muted" id="statusDiaLabel"></div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="dashboard">
+    <div class="kpi"><small>Pedidos (hoje)</small><div id="kPedidos">0</div></div>
+    <div class="kpi"><small>Total (R$)</small><div id="kTotal">0,00</div></div>
+    <div class="kpi"><small>Aguardando</small><div id="kAg">0</div></div>
+    <div class="kpi"><small>Em rota</small><div id="kRota">0</div></div>
+    <div class="kpi"><small>Entregues</small><div id="kEnt">0</div></div>
+    <div class="kpi"><small>Cancelados</small><div id="kCan">0</div></div>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h3>Novo pedido</h3>
+
+      <div class="notice">
+        Xiaomi/Android: para abrir sempre no <b>WhatsApp Business</b>, defina o Business como app padrão para links do WhatsApp
+        (Configurações → Apps → WhatsApp Business → Abrir links por padrão → ativar wa.me/whatsapp.com).
+      </div>
+
+      <label>Data do pedido</label>
+      <input type="date" id="dataPedido" />
+
+      <label>Cliente</label>
+      <input id="cliente" placeholder="Ex.: Maria" />
+
+      <label>Telefone (somente números)</label>
+      <input id="telefone" placeholder="Ex.: 89999999999" />
+
+      <label>Pedido</label>
+      <input id="pedido" placeholder="Ex.: Dipirona + Vitamina C" />
+
+      <label>Valor (R$)</label>
+      <input id="valor" placeholder="Ex.: 35,90" />
+
+      <button class="btn-main" onclick="addPedido()">Adicionar pedido</button>
+
+      <div class="footer">
+        <div class="row2">
+          <button class="btn-ok" onclick="abrirDia()">Abrir dia</button>
+          <button class="btn-danger" onclick="fecharDia()">Fechar dia</button>
+        </div>
+        <div class="muted" style="margin-top:8px">
+          Fechar dia salva o fechamento e arquiva os pedidos de hoje (eles somem da tela do dia, mas ficam no histórico para relatórios).
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Pedidos do dia (hoje)</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Pedido</th>
+              <th>Valor</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="lista"></tbody>
+        </table>
+      </div>
+
+      <div class="mobile-list" id="mobileList"></div>
+    </div>
+
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Relatórios</h3>
+
+    <div class="row2">
+      <div>
+        <label>Período (início)</label>
+        <input type="date" id="repIni" />
+      </div>
+      <div>
+        <label>Período (fim)</label>
+        <input type="date" id="repFim" />
+      </div>
+    </div>
+    <button class="btn-dark" onclick="relatorioPeriodo()">Baixar relatório por período</button>
+
+    <hr style="border:none;border-top:1px solid #eee;margin:12px 0" />
+
+    <div class="row2">
+      <div>
+        <label>Mês</label>
+        <select id="repMes">
+          <option value="01">Janeiro</option><option value="02">Fevereiro</option>
+          <option value="03">Março</option><option value="04">Abril</option>
+          <option value="05">Maio</option><option value="06">Junho</option>
+          <option value="07">Julho</option><option value="08">Agosto</option>
+          <option value="09">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div>
+        <label>Ano</label>
+        <input id="repAno" placeholder="2025" />
+      </div>
+    </div>
+    <button class="btn-dark" onclick="relatorioMensal()">Baixar relatório mensal</button>
+
+    <div class="muted" style="margin-top:10px">
+      Relatórios incluem pedidos fechados (arquivados) e abertos.
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===== PWA / SW ===== */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./service-worker.js");
+}
+
+/* ===== STORAGE ===== */
+const STORAGE_ORDERS = "rocha_orders_v2";
+const STORAGE_DAY_STATUS = "rocha_day_status_v2";
+const STORAGE_CLOSINGS = "rocha_closings_v2";
+
+let orders = loadJSON(STORAGE_ORDERS, []);
+let dayStatus = loadJSON(STORAGE_DAY_STATUS, {}); // {"YYYY-MM-DD":"aberto"|"fechado"}
+let closings = loadJSON(STORAGE_CLOSINGS, []);   // [{date,total,counts,createdAt}]
+
+function loadJSON(key, fallback){
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch { return fallback; }
+}
+function saveAll(){
+  localStorage.setItem(STORAGE_ORDERS, JSON.stringify(orders));
+  localStorage.setItem(STORAGE_DAY_STATUS, JSON.stringify(dayStatus));
+  localStorage.setItem(STORAGE_CLOSINGS, JSON.stringify(closings));
+}
+
+/* ===== HELPERS ===== */
+function todayISO(){ return new Date().toISOString().split("T")[0]; }
+function fmtMoney(n){ return (Number(n)||0).toFixed(2).replace(".", ","); }
+function parseMoney(s){
+  const n = Number(String(s||"").trim().replace(/\./g,"").replace(",","."));
+  return Number.isFinite(n) ? n : NaN;
+}
+function digits(s){ return String(s||"").replace(/\D/g,""); }
+function escapeHtml(s){
+  return String(s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+function isTodayClosed(){
+  const d = todayISO();
+  return (dayStatus[d] || "aberto") === "fechado";
+}
+function setTodayStatus(status){
+  dayStatus[todayISO()] = status;
+  saveAll();
+}
+function getTodayOperational(){
+  const d = todayISO();
+  return orders.filter(o => o.date === d && !o.archived);
+}
+function downloadText(filename, text){
+  const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+/* ===== INIT FIELDS ===== */
+(function init(){
+  const t = todayISO();
+  dataPedido.value = t;
+  repIni.value = t;
+  repFim.value = t;
+  repAno.value = String(new Date().getFullYear());
+  if(!dayStatus[t]) dayStatus[t] = "aberto";
+  saveAll();
+  render();
+})();
+
+/* ===== WHATSAPP =====
+   Observação: em Xiaomi, quem decide abrir WhatsApp comum vs Business é o app padrão do sistema.
+   Usamos wa.me para máxima compatibilidade (abre app instalado).
+*/
+function openWhats(order, type){
+  const phone = order.phone;
+  if(!phone || phone.length < 10){
+    alert("Telefone inválido.");
+    return;
+  }
+
+  let msg = "";
+  if(type === "rota"){
+    msg = `Olá, ${order.customer}! 👋\nSeu pedido da Drogaria Rocha já saiu para entrega 🚴‍♂️`;
+  }else if(type === "entregue"){
+    msg = `Olá, ${order.customer}! 😊\nSeu pedido da Drogaria Rocha foi entregue com sucesso ✅\nObrigado pela preferência 🧡`;
+  }
+
+  const tel = "55" + phone;
+  const url = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+  // Em PWA no Android, usar location é mais compatível
+  window.location.href = url;
+}
+
+/* ===== ACTIONS ===== */
+function addPedido(){
+  if(isTodayClosed()){
+    alert("Dia fechado. Clique em 'Abrir dia' para lançar pedidos.");
+    return;
+  }
+
+  const date = dataPedido.value || todayISO();
+  const customer = (cliente.value || "").trim();
+  const phone = digits(telefone.value);
+  const orderText = (pedido.value || "").trim();
+  const amount = parseMoney(valor.value);
+
+  if(!date || !customer || !phone || !orderText || !Number.isFinite(amount)){
+    alert("Preencha: Data, Cliente, Telefone, Pedido e Valor (válido).");
+    return;
+  }
+
+  orders.push({
+    id: "id_" + Math.random().toString(16).slice(2) + "_" + Date.now(),
+    date, customer, phone, orderText,
+    amount,
+    status: "Aguardando",
+    archived: false,
+    createdAt: new Date().toISOString()
+  });
+
+  cliente.value = "";
+  telefone.value = "";
+  pedido.value = "";
+  valor.value = "";
+  dataPedido.value = todayISO();
+
+  saveAll();
+  render();
+}
+
+function setStatus(indexToday, status){
+  if(isTodayClosed()){
+    alert("Dia fechado. Não é possível alterar pedidos.");
+    return;
+  }
+
+  const ops = getTodayOperational();
+  const target = ops[indexToday];
+  if(!target) return;
+
+  orders = orders.map(o => o.id === target.id ? {...o, status} : o);
+  saveAll();
+  render();
+
+  if(status === "Em rota") openWhats(target, "rota");
+  if(status === "Entregue") openWhats(target, "entregue");
+}
+
+function cancelOrder(indexToday){
+  setStatus(indexToday, "Cancelado");
+}
+
+function deleteOrder(indexToday){
+  if(isTodayClosed()){
+    alert("Dia fechado. Não é possível excluir pedidos.");
+    return;
+  }
+  const ops = getTodayOperational();
+  const target = ops[indexToday];
+  if(!target) return;
+
+  if(!confirm("Excluir este pedido definitivamente?")) return;
+  orders = orders.filter(o => o.id !== target.id);
+  saveAll();
+  render();
+}
+
+function abrirDia(){
+  setTodayStatus("aberto");
+  render();
+}
+
+function fecharDia(){
+  if(isTodayClosed()){
+    alert("O dia já está fechado.");
+    return;
+  }
+
+  const ops = getTodayOperational();
+  if(ops.length === 0){
+    alert("Não há pedidos hoje para fechar.");
+    return;
+  }
+
+  let total = 0;
+  let ag=0, rota=0, ent=0, can=0;
+
+  ops.forEach(o=>{
+    total += o.amount;
+    if(o.status==="Aguardando") ag++;
+    if(o.status==="Em rota") rota++;
+    if(o.status==="Entregue") ent++;
+    if(o.status==="Cancelado") can++;
+  });
+
+  const today = todayISO();
+
+  // Arquiva pedidos do dia (zerar tela do dia)
+  orders = orders.map(o => (o.date === today && !o.archived) ? {...o, archived:true} : o);
+
+  // Salva fechamento
+  closings.push({
+    date: today,
+    total,
+    counts: { pedidos: ops.length, aguardando: ag, rota, entregue: ent, cancelado: can },
+    createdAt: new Date().toISOString()
+  });
+
+  // Arquivo de fechamento
+  let txt = `FECHAMENTO DELIVERY - DROGARIA ROCHA\nData: ${today}\n\n`;
+  ops.forEach(o=>{
+    txt += `${o.customer} | ${o.orderText} | R$ ${fmtMoney(o.amount)} | ${o.status}\n`;
+  });
+  txt += `\nResumo:\nPedidos: ${ops.length}\nAguardando: ${ag}\nEm rota: ${rota}\nEntregues: ${ent}\nCancelados: ${can}\n`;
+  txt += `\nTOTAL DO DIA: R$ ${fmtMoney(total)}\n`;
+
+  downloadText(`fechamento_${today}.txt`, txt);
+
+  setTodayStatus("fechado");
+  saveAll();
+  render();
+}
+
+/* ===== REPORTS ===== */
+function relatorioPeriodo(){
+  const ini = repIni.value;
+  const fim = repFim.value;
+  if(!ini || !fim || ini > fim){
+    alert("Informe um período válido.");
+    return;
+  }
+  const list = orders.filter(o => o.date >= ini && o.date <= fim);
+  if(list.length === 0){
+    alert("Nenhum pedido no período.");
+    return;
+  }
+  let total = 0;
+  let txt = `RELATÓRIO POR PERÍODO - DROGARIA ROCHA\nPeríodo: ${ini} a ${fim}\n\n`;
+  list.forEach(o=>{
+    total += o.amount;
+    txt += `${o.date} | ${o.customer} | ${o.orderText} | R$ ${fmtMoney(o.amount)} | ${o.status} | ${o.archived ? "FECHADO" : "ABERTO"}\n`;
+  });
+  txt += `\nTOTAL: R$ ${fmtMoney(total)}\n`;
+  downloadText(`relatorio_${ini}_a_${fim}.txt`, txt);
+}
+
+function relatorioMensal(){
+  const mm = repMes.value;
+  const yyyy = (repAno.value || "").trim();
+  if(!/^\d{4}$/.test(yyyy)){
+    alert("Informe o ano com 4 dígitos (ex.: 2025).");
+    return;
+  }
+  const prefix = `${yyyy}-${mm}`;
+  const list = orders.filter(o => o.date.startsWith(prefix));
+  if(list.length === 0){
+    alert("Nenhum pedido no mês selecionado.");
+    return;
+  }
+  let total = 0;
+  let txt = `RELATÓRIO MENSAL - DROGARIA ROCHA\nMês/Ano: ${mm}/${yyyy}\n\n`;
+  list.forEach(o=>{
+    total += o.amount;
+    txt += `${o.date} | ${o.customer} | ${o.orderText} | R$ ${fmtMoney(o.amount)} | ${o.status} | ${o.archived ? "FECHADO" : "ABERTO"}\n`;
+  });
+  txt += `\nTOTAL DO MÊS: R$ ${fmtMoney(total)}\n`;
+  downloadText(`relatorio_${mm}_${yyyy}.txt`, txt);
+}
+
+/* ===== RENDER ===== */
+function render(){
+  const closed = isTodayClosed();
+  statusDiaLabel.textContent = `Status do dia (${todayISO()}): ${closed ? "FECHADO" : "ABERTO"}`;
+
+  const ops = getTodayOperational();
+
+  const lista = document.getElementById("lista");
+  const mobileList = document.getElementById("mobileList");
+  lista.innerHTML = "";
+  mobileList.innerHTML = "";
+
+  let total = 0, ag=0, rota=0, ent=0, can=0;
+
+  ops.forEach((o, i)=>{
+    total += o.amount;
+    if(o.status==="Aguardando") ag++;
+    if(o.status==="Em rota") rota++;
+    if(o.status==="Entregue") ent++;
+    if(o.status==="Cancelado") can++;
+
+    // desktop
+    lista.innerHTML += `
+      <tr>
+        <td><b>${escapeHtml(o.customer)}</b><div class="muted">${escapeHtml(o.phone)}</div></td>
+        <td>${escapeHtml(o.orderText)}</td>
+        <td>R$ ${fmtMoney(o.amount)}</td>
+        <td><span class="badge ${o.status}">${o.status}</span></td>
+        <td class="actions">
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="setStatus(${i},'Em rota')">Em rota 📲</button>
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="setStatus(${i},'Entregue')">Entregue 📲</button>
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="cancelOrder(${i})">Cancelar</button>
+          <button class="btn-small btn-danger" ${closed?"disabled":""} onclick="deleteOrder(${i})">Excluir</button>
+        </td>
+      </tr>
+    `;
+
+    // mobile
+    mobileList.innerHTML += `
+      <div class="order-card">
+        <div class="order-top">
+          <div>
+            <div class="order-name">${escapeHtml(o.customer)}</div>
+            <div class="order-sub">${escapeHtml(o.phone)}</div>
+          </div>
+          <div><span class="badge ${o.status}">${o.status}</span></div>
+        </div>
+        <div class="order-sub" style="margin-top:8px"><b>Pedido:</b> ${escapeHtml(o.orderText)}</div>
+        <div class="order-sub"><b>Valor:</b> R$ ${fmtMoney(o.amount)}</div>
+        <div class="order-actions">
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="setStatus(${i},'Em rota')">Em rota 📲</button>
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="setStatus(${i},'Entregue')">Entregue 📲</button>
+          <button class="btn-small btn-dark" ${closed?"disabled":""} onclick="cancelOrder(${i})">Cancelar</button>
+          <button class="btn-small btn-danger" ${closed?"disabled":""} onclick="deleteOrder(${i})">Excluir</button>
+        </div>
+      </div>
+    `;
+  });
+
+  document.getElementById("kPedidos").textContent = ops.length;
+  document.getElementById("kTotal").textContent = fmtMoney(total);
+  document.getElementById("kAg").textContent = ag;
+  document.getElementById("kRota").textContent = rota;
+  document.getElementById("kEnt").textContent = ent;
+  document.getElementById("kCan").textContent = can;
+}
+</script>
+</body>
+</html>
